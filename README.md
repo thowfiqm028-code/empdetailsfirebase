@@ -27,26 +27,93 @@ Step 6: Display the employee details in MainActivity file.
 Step 7: Save and run the application.
 
 ## PROGRAM:
+
+## activity_main.xml:
 ```
-/*
 Program to print the DatabaseTable using the firebasedatabase”.
-Developed by:N.Gowsalya
-Registeration Number :212225230085
-*/
+Developed by: Jayendhiran A
+Registeration Number :212225230115
+
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <EditText
+        android:id="@+id/etName"
+        android:layout_width="match_parent"
+        android:layout_height="55dp"
+        android:autofillHints="name"
+        android:hint="@string/hint_name"
+        android:inputType="textPersonName" />
+
+    <EditText
+        android:id="@+id/etAge"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAutofill="no"
+        android:hint="@string/hint_age"
+        android:inputType="number" />
+
+    <EditText
+        android:id="@+id/etSalary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:importantForAutofill="no"
+        android:hint="@string/hint_salary"
+        android:inputType="number" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        style="?android:attr/buttonBarStyle"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnAdd"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            style="?android:attr/buttonBarButtonStyle"
+            android:text="@string/btn_add" />
+
+        <Button
+            android:id="@+id/btnUpdate"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            style="?android:attr/buttonBarButtonStyle"
+            android:text="@string/btn_update" />
+
+        <Button
+            android:id="@+id/btnDelete"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            style="?android:attr/buttonBarButtonStyle"
+            android:text="@string/btn_delete" />
+    </LinearLayout>
+
+    <ListView
+        android:id="@+id/listView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+</LinearLayout>
+
+
 ```
+## MainActivity.java:
 ```
-/*
-Main Activity in Java Folder
-package com.example.ex_01_realtimedatabase;
+package com.example.pmd_ex1;
 
 import android.os.Bundle;
 import android.widget.*;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import com.google.firebase.database.*;
-
-import java.util.*;
+import java.util.ArrayList;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -58,7 +125,6 @@ public class MainActivity extends AppCompatActivity {
 
     ArrayList<String> items = new ArrayList<>();
     ArrayList<String> keys = new ArrayList<>();
-
     ArrayAdapter<String> adapter;
 
     String selectedKey = null;
@@ -66,10 +132,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
         setContentView(R.layout.activity_main);
 
-        // Initialize views
         etName = findViewById(R.id.etName);
         etAge = findViewById(R.id.etAge);
         etSalary = findViewById(R.id.etSalary);
@@ -77,13 +141,11 @@ public class MainActivity extends AppCompatActivity {
         btnAdd = findViewById(R.id.btnAdd);
         btnUpdate = findViewById(R.id.btnUpdate);
         btnDelete = findViewById(R.id.btnDelete);
-
         listView = findViewById(R.id.listView);
 
-        // Firebase reference
-        dbRef = FirebaseDatabase.getInstance().getReference("Employees");
+        dbRef = FirebaseDatabase.getInstance()
+                .getReference("Employees");
 
-        // ListView adapter
         adapter = new ArrayAdapter<>(
                 this,
                 android.R.layout.simple_list_item_1,
@@ -92,21 +154,21 @@ public class MainActivity extends AppCompatActivity {
 
         listView.setAdapter(adapter);
 
-        // Read data from Firebase
+        // Read employee details from Firebase
         dbRef.addValueEventListener(new ValueEventListener() {
 
             @Override
             public void onDataChange(DataSnapshot snapshot) {
-
                 items.clear();
                 keys.clear();
 
                 for (DataSnapshot d : snapshot.getChildren()) {
-
                     Emp e = d.getValue(Emp.class);
 
                     if (e != null) {
-                        items.add(e.name + " | " + e.age + " | " + e.salary);
+                        items.add(
+                                e.name + " | " + e.age + " | " + e.salary
+                        );
                         keys.add(d.getKey());
                     }
                 }
@@ -116,179 +178,182 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onCancelled(DatabaseError error) {
+                Toast.makeText(
+                        MainActivity.this,
+                        "Read failed: " + error.getMessage(),
+                        Toast.LENGTH_LONG
+                ).show();
             }
         });
 
-        // Add employee
+        // ADD employee
         btnAdd.setOnClickListener(v -> {
 
-            Emp e = new Emp(
-                    etName.getText().toString(),
-                    etAge.getText().toString(),
-                    etSalary.getText().toString()
-            );
+            String name = etName.getText().toString().trim();
+            String age = etAge.getText().toString().trim();
+            String salary = etSalary.getText().toString().trim();
 
-            dbRef.push().setValue(e);
+            if (name.isEmpty() || age.isEmpty() || salary.isEmpty()) {
+                Toast.makeText(
+                        this,
+                        "Enter all details",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
 
-            clearFields();
+            Emp e = new Emp(name, age, salary);
+
+            btnAdd.setEnabled(false);
+
+            dbRef.push().setValue(e)
+                    .addOnSuccessListener(unused -> {
+                        Toast.makeText(
+                                this,
+                                "Employee added successfully",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        clearFields();
+                    })
+                    .addOnFailureListener(error -> {
+                        Toast.makeText(
+                                this,
+                                "Add failed: " + error.getMessage(),
+                                Toast.LENGTH_LONG
+                        ).show();
+                    })
+                    .addOnCompleteListener(task ->
+                            btnAdd.setEnabled(true));
         });
 
-        // Update employee
+        // UPDATE selected employee
         btnUpdate.setOnClickListener(v -> {
 
-            if (selectedKey != null) {
-
-                Emp e = new Emp(
-                        etName.getText().toString(),
-                        etAge.getText().toString(),
-                        etSalary.getText().toString()
-                );
-
-                dbRef.child(selectedKey).setValue(e);
-
-                clearFields();
-
-            } else {
-
+            if (selectedKey == null) {
                 Toast.makeText(
                         this,
-                        "Select an item first",
+                        "Select an employee from the list first",
                         Toast.LENGTH_SHORT
                 ).show();
+                return;
             }
+
+            String name = etName.getText().toString().trim();
+            String age = etAge.getText().toString().trim();
+            String salary = etSalary.getText().toString().trim();
+
+            if (name.isEmpty() || age.isEmpty() || salary.isEmpty()) {
+                Toast.makeText(
+                        this,
+                        "Enter all details",
+                        Toast.LENGTH_SHORT
+                ).show();
+                return;
+            }
+
+            Emp e = new Emp(name, age, salary);
+            String key = selectedKey;
+
+            dbRef.child(key).setValue(e)
+                    .addOnSuccessListener(unused -> {
+                        Toast.makeText(
+                                this,
+                                "Employee updated successfully",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        clearFields();
+                    })
+                    .addOnFailureListener(error ->
+                            Toast.makeText(
+                                    this,
+                                    "Update failed: " + error.getMessage(),
+                                    Toast.LENGTH_LONG
+                            ).show());
         });
 
-        // Delete employee
+        // DELETE selected employee
         btnDelete.setOnClickListener(v -> {
 
-            if (selectedKey != null) {
-
-                dbRef.child(selectedKey).removeValue();
-
-                clearFields();
-
-            } else {
-
+            if (selectedKey == null) {
                 Toast.makeText(
                         this,
-                        "Select an item first",
+                        "Select an employee from the list first",
                         Toast.LENGTH_SHORT
                 ).show();
+                return;
             }
+
+            String key = selectedKey;
+
+            dbRef.child(key).removeValue()
+                    .addOnSuccessListener(unused -> {
+                        Toast.makeText(
+                                this,
+                                "Employee deleted successfully",
+                                Toast.LENGTH_SHORT
+                        ).show();
+
+                        clearFields();
+                    })
+                    .addOnFailureListener(error ->
+                            Toast.makeText(
+                                    this,
+                                    "Delete failed: " + error.getMessage(),
+                                    Toast.LENGTH_LONG
+                            ).show());
         });
 
-        // Select employee from ListView
-        listView.setOnItemClickListener((p, v, pos, id) -> {
+        // Select employee from the list
+        listView.setOnItemClickListener((parent, view, position, id) -> {
 
-            selectedKey = keys.get(pos);
+            selectedKey = keys.get(position);
 
-            dbRef.child(selectedKey).get().addOnSuccessListener(d -> {
+            dbRef.child(selectedKey).get()
+                    .addOnSuccessListener(data -> {
 
-                Emp e = d.getValue(Emp.class);
+                        Emp e = data.getValue(Emp.class);
 
-                if (e != null) {
-
-                    etName.setText(e.name);
-                    etAge.setText(e.age);
-                    etSalary.setText(e.salary);
-                }
-            });
+                        if (e != null) {
+                            etName.setText(e.name);
+                            etAge.setText(e.age);
+                            etSalary.setText(e.salary);
+                        }
+                    })
+                    .addOnFailureListener(error ->
+                            Toast.makeText(
+                                    this,
+                                    "Could not load employee: "
+                                            + error.getMessage(),
+                                    Toast.LENGTH_LONG
+                            ).show());
         });
     }
 
-    // Clear input fields
     private void clearFields() {
-
         etName.setText("");
         etAge.setText("");
         etSalary.setText("");
-
         selectedKey = null;
+        listView.clearChoices();
     }
 }
-*/
+
 ```
-```
-/*
-Layout part “Design” “activity_mail.xml”
-```xml
-<?xml version="1.0" encoding="utf-8"?>
 
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="16dp">
 
-    <!-- Name -->
-    <EditText
-        android:id="@+id/etName"
-        android:layout_width="match_parent"
-        android:layout_height="55dp"
-        android:hint="Name" />
 
-    <!-- Age -->
-    <EditText
-        android:id="@+id/etAge"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="Age"
-        android:inputType="number" />
-
-    <!-- Salary -->
-    <EditText
-        android:id="@+id/etSalary"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:hint="Salary"
-        android:inputType="number" />
-
-    <!-- Buttons -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <Button
-            android:id="@+id/btnAdd"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Add" />
-
-        <Button
-            android:id="@+id/btnUpdate"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Update" />
-
-        <Button
-            android:id="@+id/btnDelete"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Delete" />
-
-    </LinearLayout>
-
-    <!-- ListView -->
-    <ListView
-        android:id="@+id/listView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent" />
-
-</LinearLayout>
-*/
-```
 
 ## OUTPUT
-<img width="1920" height="1080" alt="Screenshot 2026-10-24 205244" src="https://github.com/user-attachments/assets/3b73a2e3-55da-4598-ad78-cf6eb52d4dcb" />
+<img width="1640" height="1012" alt="Screenshot 2026-10-26 115227" src="https://github.com/user-attachments/assets/e5354204-bec1-4cfd-aa78-c88b9026a082" />
 
-<img width="1920" height="1020" alt="Screenshot 2026-10-24 215218" src="https://github.com/user-attachments/assets/9112ed51-05bf-497f-9153-22ec22796a87" />
 
-<img width="1920" height="1020" alt="Screenshot 2026-10-24 215427" src="https://github.com/user-attachments/assets/1a771229-7eaf-46f7-9fcf-8776998b4604" />
+<img width="1920" height="1200" alt="Screenshot 2026-10-26 115303" src="https://github.com/user-attachments/assets/2f26961b-c28a-48fc-ac23-1388763f5cb1" />
+
+
+
+
 
 
 ## RESULT
